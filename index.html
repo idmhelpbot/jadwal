@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IDM Schedule</title>
+  <style>
+    :root {
+      --bg-light: #f0f8ff;
+      --bg-white: #ffffff;
+      --border-color: #a0c4e8;
+      --text-dark: #1a365d;
+      --header-bg: #1e56a0;
+      --header-text: #ffffff;
+      --shift1: #d1e7dd; /* Hijau muda */
+      --shift2: #cce5ff; /* Biru muda */
+      --shift3: #e2d1f9; /* Ungu lembut */
+      --off: #f8d7da;   /* Merah muda */
+      --lembur: #fff3cd; /* Kuning muda */
+      --btn-primary: #2c7be5;
+      --btn-success: #28a745;
+      --btn-warning: #ffc107;
+      --btn-danger: #e63757;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-light);
+      padding: 15px;
+      color: var(--text-dark);
+      line-height: 1.5;
+    }
+
+    /* Judul bisa diedit */
+    #editableTitle {
+      width: 100%;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: var(--header-bg);
+      background: transparent;
+      border: none;
+      outline: none;
+      margin-bottom: 15px;
+      padding: 8px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 2px 10px rgba(30, 86, 160, 0.1);
+      margin-bottom: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1200px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--header-bg);
+      color: var(--header-text);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      user-select: none;
+    }
+
+    .editable {
+      cursor: text;
+      outline: none;
+      user-select: text;
+    }
+
+    .status-0 { background-color: var(--off); }
+    .status-1 { background-color: var(--shift1); }
+    .status-2 { background-color: var(--shift2); }
+    .status-3 { background-color: var(--shift3); }
+    .status-L { background-color: var(--lembur); }
+
+    /* Baris HARI: SEMUA sel biru */
+    .hari-row td {
+      background-color: var(--header-bg);
+      color: var(--header-text);
+      font-weight: bold;
+    }
+
+    /* Kolom NAMA, JAB, NIK — auto-fit isi, lebar minimal */
+    .auto-fit {
+      min-width: 60px;
+      max-width: 150px;
+      word-break: break-word;
+      padding: 8px !important;
+    }
+
+    .note-box {
+      background: var(--bg-white);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 15px;
+      text-align: center;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(30, 86, 160, 0.08);
+    }
+
+    .legend-text {
+      font-weight: bold;
+      color: var(--header-bg);
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .color-samples {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .color-sample {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+      min-width: 60px;
+    }
+
+    .color-off { background: var(--off); color: #212529; }
+    .color-shift1 { background: var(--shift1); color: #212529; }
+    .color-shift2 { background: var(--shift2); color: #212529; }
+    .color-shift3 { background: var(--shift3); color: #212529; }
+    .color-lembur { background: var(--lembur); color: #212529; }
+
+    .control-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      background: var(--bg-white);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 2px 10px rgba(30, 86, 160, 0.1);
+    }
+
+    .control-panel select,
+    .control-panel input {
+      padding: 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 14px;
+      text-align: center;
+      min-width: 80px;
+      max-width: 120px;
+    }
+
+    .control-panel button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 80px;
+      max-width: 120px;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .control-panel button:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary { background: var(--btn-primary); color: white; }
+    .btn-success { background: var(--btn-success); color: white; }
+    .btn-warning { background: var(--btn-warning); color: #212529; }
+    .btn-danger { background: var(--btn-danger); color: white; }
+
+    @media (max-width: 768px) {
+      #editableTitle { font-size: 1.4rem; }
+      th, td { font-size: 11px; padding: 6px; }
+      .control-panel {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .control-panel select,
+      .control-panel input,
+      .control-panel button {
+        width: 100%;
+        max-width: 100%;
+      }
+      .note-box { font-size: 13px; padding: 12px; }
+      .auto-fit { min-width: 50px; max-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Judul di atas -->
+  <input type="text" id="editableTitle" value="JADWAL MASUK KERJA - JANUARI 2025 (IDM)" />
+
+  <!-- 2. Tabel Jadwal -->
+  <div class="table-container">
+    <table id="scheduleTable">
+      <thead>
+        <tr id="headerRow"></tr>
+        <tr id="dayRow" class="hari-row"></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 3. Note dengan Legenda & Warna Sampel -->
+  <div class="note-box">
+    <div class="legend-text">0 = OFF | 1 = SHIFT 1 | 2 = SHIFT 2 | 3 = SHIFT 3 | L = LEMBUR</div>
+    <div class="color-samples">
+      <div class="color-sample color-off">OFF</div>
+      <div class="color-sample color-shift1">Shift 1</div>
+      <div class="color-sample color-shift2">Shift 2</div>
+      <div class="color-sample color-shift3">Shift 3</div>
+      <div class="color-sample color-lembur">LEMBUR</div>
+    </div>
+  </div>
+
+  <!-- 4. Panel Kontrol di bawah -->
+  <div class="control-panel">
+    <select id="monthSelect">
+      <option value="0">Januari</option>
+      <option value="1">Februari</option>
+      <option value="2">Maret</option>
+      <option value="3">April</option>
+      <option value="4">Mei</option>
+      <option value="5">Juni</option>
+      <option value="6">Juli</option>
+      <option value="7">Agustus</option>
+      <option value="8">September</option>
+      <option value="9">Oktober</option>
+      <option value="10">November</option>
+      <option value="11">Desember</option>
+    </select>
+
+    <input type="number" id="yearInput" min="1900" value="2025" placeholder="Tahun">
+
+    <button class="btn-primary" onclick="saveMonthYear()">Simpan Bulan</button>
+    <button class="btn-primary" onclick="autoFillDays()">Auto Isi Hari</button>
+    <button class="btn-primary" onclick="autoFillFlexible()">Auto Fill Jadwal</button>
+    <button class="btn-success" onclick="addEmployee()">Tambah Karyawan</button>
+    <button class="btn-danger" onclick="clearAllData()">Hapus Semua</button>
+    <button class="btn-success" onclick="exportToExcel()">Export to Excel</button>
+    <button class="btn-warning" onclick="printSchedule()">Print Schedule</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    let currentMonth = parseInt(localStorage.getItem('idm_month')) || 0;
+    let currentYear = parseInt(localStorage.getItem('idm_year')) || 2025;
+
+    let data = JSON.parse(localStorage.getItem('idm_data')) || [
+      { nama: "ANDI", jab: "CIF", nik: "2015274123", schedule: Array(31).fill("") },
+      { nama: "DELA", jab: "SSL", nik: "2015405123", schedule: Array(31).fill("") },
+      { nama: "INDRI", jab: "SJL", nik: "2015481234", schedule: Array(31).fill("") },
+      { nama: "FERDI", jab: "SCB", nik: "2015412345", schedule: Array(31).fill("") },
+      { nama: "INDRA", jab: "SCB", nik: "2015231234", schedule: Array(31).fill("") }
+    ];
+
+    const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                        "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    document.getElementById('monthSelect').value = currentMonth;
+    document.getElementById('yearInput').value = currentYear;
+
+    function updateTitle() {
+      const title = `JADWAL MASUK KERJA - ${monthNames[currentMonth]} ${currentYear} (IDM)`;
+      document.getElementById("editableTitle").value = title;
+    }
+
+    function getDaysInMonth(month, year) {
+      return new Date(year, month + 1, 0).getDate();
+    }
+
+    function renderHeader() {
+      const daysInMonth = getDaysInMonth(currentMonth, currentYear);
+      const headerRow = document.getElementById("headerRow");
+      const dayRow = document.getElementById("dayRow");
+
+      headerRow.innerHTML = '';
+      dayRow.innerHTML = '';
+
+      // Kolom tetap: NAMA, JAB, NIK — auto-fit
+      const fixedHeaders = ["NAMA", "JAB", "NIK"];
+      fixedHeaders.forEach((text, i) => {
+        const th = document.createElement("th");
+        th.textContent = text;
+        th.className = "auto-fit";
+        headerRow.appendChild(th);
+
+        // Sel di baris HARI (bisa edit)
+        const td = document.createElement("td");
+        const saved = localStorage.getItem(`idm_day_fixed_${i}`);
+        td.textContent = saved || "";
+        td.contentEditable = true;
+        td.className = "editable";
+        td.oninput = () => {
+          localStorage.setItem(`idm_day_fixed_${i}`, td.textContent.trim());
+        };
+        dayRow.appendChild(td);
+      });
+
+      // Kolom tanggal 01–31 (format 2 digit)
+      for (let i = 1; i <= 31; i++) {
+        const thDate = document.createElement("th");
+        const tdDay = document.createElement("td");
+        if (i <= daysInMonth) {
+          thDate.textContent = String(i).padStart(2, '0');
+          const savedDay = localStorage.getItem(`idm_day_${currentMonth}_${currentYear}_${i}`);
+          tdDay.textContent = savedDay || "";
+          tdDay.contentEditable = true;
+          tdDay.className = "editable";
+          tdDay.oninput = () => {
+            localStorage.setItem(`idm_day_${currentMonth}_${currentYear}_${i}`, tdDay.textContent.trim());
+          };
+        }
+        headerRow.appendChild(thDate);
+        dayRow.appendChild(tdDay);
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+      const daysInMonth = getDaysInMonth(currentMonth, currentYear);
+
+      data.forEach((row, rowIndex) => {
+        const tr = document.createElement("tr");
+
+        const nameCell = createEditableCell(row.nama, () => saveField(rowIndex, 'nama', nameCell.textContent.trim()));
+        const jabCell = createEditableCell(row.jab, () => saveField(rowIndex, 'jab', jabCell.textContent.trim()));
+        const nikCell = createEditableCell(row.nik, () => saveField(rowIndex, 'nik', nikCell.textContent.trim()));
+
+        tr.appendChild(nameCell);
+        tr.appendChild(jabCell);
+        tr.appendChild(nikCell);
+
+        for (let d = 1; d <= 31; d++) {
+          const td = document.createElement("td");
+          if (d <= daysInMonth) {
+            td.contentEditable = true;
+            td.className = "editable";
+            td.textContent = row.schedule[d - 1] || "";
+            applyStatusColor(td, td.textContent);
+            td.oninput = () => {
+              row.schedule[d - 1] = td.textContent.trim();
+              applyStatusColor(td, td.textContent.trim());
+              localStorage.setItem('idm_data', JSON.stringify(data));
+            };
+          }
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function createEditableCell(text, onBlur) {
+      const cell = document.createElement("td");
+      cell.contentEditable = true;
+      cell.textContent = text;
+      cell.onblur = onBlur;
+      return cell;
+    }
+
+    function applyStatusColor(cell, value) {
+      cell.classList.remove("status-0", "status-1", "status-2", "status-3", "status-L");
+      if (value === "0") cell.classList.add("status-0");
+      else if (value === "1") cell.classList.add("status-1");
+      else if (value === "2") cell.classList.add("status-2");
+      else if (value === "3") cell.classList.add("status-3");
+      else if (value === "L") cell.classList.add("status-L");
+    }
+
+    function saveField(rowIndex, field, value) {
+      data[rowIndex][field] = value;
+      localStorage.setItem('idm_data', JSON.stringify(data));
+    }
+
+    function saveMonthYear() {
+      currentMonth = parseInt(document.getElementById('monthSelect').value);
+      currentYear = parseInt(document.getElementById('yearInput').value);
+      if (isNaN(currentYear) || currentYear < 1900) {
+        alert("Masukkan tahun yang valid (minimal 1900)");
+        return;
+      }
+      localStorage.setItem('idm_month', currentMonth);
+      localStorage.setItem('idm_year', currentYear);
+      updateTitle();
+      renderHeader();
+      renderTable();
+    }
+
+    function autoFillDays() {
+      const dayRow = document.getElementById("dayRow");
+      const cells = dayRow.querySelectorAll("td");
+      const pattern = [];
+      // Ambil pola dari kolom tanggal (mulai dari indeks 3 — setelah NIK)
+      for (let i = 3; i < cells.length; i++) {
+        const val = cells[i].textContent.trim();
+        if (val !== "") {
+          pattern.push(val);
+        } else {
+          break;
+        }
+      }
+
+      if (pattern.length === 0) {
+        alert("Isi minimal 1 kolom di baris HARI (setelah NIK)");
+        return;
+      }
+
+      for (let i = 3 + pattern.length; i < cells.length; i++) {
+        cells[i].textContent = pattern[(i - 3) % pattern.length];
+        const dayNum = i - 2;
+        localStorage.setItem(`idm_day_${currentMonth}_${currentYear}_${dayNum}`, cells[i].textContent.trim());
+      }
+    }
+
+    function autoFillFlexible() {
+      const rows = document.querySelectorAll("#tbody tr");
+      rows.forEach((row, rIndex) => {
+        const cells = row.querySelectorAll("td");
+        const pattern = [];
+        // Ambil pola dari kolom jadwal (mulai dari indeks 3 — setelah NIK)
+        for (let i = 3; i < cells.length; i++) {
+          const val = cells[i].textContent.trim();
+          if (val !== "") {
+            pattern.push(val);
+          } else {
+            break;
+          }
+        }
+
+        if (pattern.length === 0) return;
+
+        for (let i = 3 + pattern.length; i < cells.length; i++) {
+          const val = pattern[(i - 3) % pattern.length];
+          const cell = cells[i];
+          cell.textContent = val;
+          data[rIndex].schedule[i - 3] = val;
+          applyStatusColor(cell, val);
+        }
+      });
+      localStorage.setItem('idm_data', JSON.stringify(data));
+    }
+
+    function addEmployee() {
+      const daysInMonth = getDaysInMonth(currentMonth, currentYear);
+      data.push({
+        nama: "NAMA BARU",
+        jab: "JAB",
+        nik: "NIK",
+        schedule: Array(daysInMonth).fill("")
+      });
+      localStorage.setItem('idm_data', JSON.stringify(data));
+      renderTable();
+    }
+
+    function clearAllData() {
+      if (confirm("Yakin hapus semua data?")) {
+        localStorage.clear();
+        data = [
+          { nama: "ANDI", jab: "CIF", nik: "2015274123", schedule: Array(31).fill("") },
+          { nama: "DELA", jab: "SSL", nik: "2015405123", schedule: Array(31).fill("") },
+          { nama: "INDRI", jab: "SJL", nik: "2015481234", schedule: Array(31).fill("") },
+          { nama: "FERDI", jab: "SCB", nik: "2015412345", schedule: Array(31).fill("") },
+          { nama: "INDRA", jab: "SCB", nik: "2015231234", schedule: Array(31).fill("") }
+        ];
+        currentMonth = 0;
+        currentYear = 2025;
+        document.getElementById('monthSelect').value = currentMonth;
+        document.getElementById('yearInput').value = currentYear;
+        updateTitle();
+        renderHeader();
+        renderTable();
+      }
+    }
+
+    function exportToExcel() {
+      const wb = XLSX.utils.table_to_book(document.getElementById("scheduleTable"), { sheet: "Jadwal" });
+      XLSX.writeFile(wb, `Jadwal_IDM_${monthNames[currentMonth]}_${currentYear}.xlsx`);
+    }
+
+    function printSchedule() {
+      window.print();
+    }
+
+    // Inisialisasi
+    updateTitle();
+    renderHeader();
+    renderTable();
+  </script>
+
+</body>
+</html>
